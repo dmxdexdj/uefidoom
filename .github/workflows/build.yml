@@ -42,15 +42,18 @@ jobs:
             -replace '(\[Components\])', "`$1`n  AppPkg/Applications/uefidoom/doom.inf" |
             Set-Content $dsc
 
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Build doom.efi
         shell: cmd
         run: |
           cd edk2
           call edksetup.bat Rebuild
-          build -t VS2019 -b DEBUG -a X64 -p AppPkg/AppPkg.dsc
+          build -t VS2022 -b DEBUG -a X64 -p AppPkg/AppPkg.dsc
 
       - name: Upload doom.efi
         uses: actions/upload-artifact@v4
         with:
           name: doom-efi
-          path: edk2/Build/AppPkg/DEBUG_VS2019/X64/doom.efi
+          path: edk2/Build/AppPkg/DEBUG_VS2022/X64/doom.efi
