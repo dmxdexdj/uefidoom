@@ -19,15 +19,23 @@ jobs:
           repository: tianocore/edk2-libc
           path: edk2-libc
 
+      - name: Checkout AudioPkg
+        uses: actions/checkout@v4
+        with:
+          repository: FangJiaZhen/AudioPkg
+          path: AudioPkg
+
       - name: Checkout uefidoom
         uses: actions/checkout@v4
         with:
-          path: edk2/AppPkg/Applications/uefidoom
+          path: repo
 
-      - name: Overlay edk2-libc + patch AppPkg.dsc
+      - name: Assemble workspace + patch AppPkg.dsc
         shell: pwsh
         run: |
           Copy-Item edk2-libc\* edk2\ -Recurse -Force
+          Copy-Item AudioPkg edk2\AudioPkg -Recurse -Force
+          Copy-Item repo\uefidoom edk2\AppPkg\Applications\uefidoom -Recurse -Force
           $dsc = "edk2/AppPkg/AppPkg.dsc"
           (Get-Content $dsc) `
             -replace '(\[LibraryClasses\])', "`$1`n  SerialPortLib|PcAtChipsetPkg/Library/SerialIoLib/SerialIoLib.inf" `
@@ -39,10 +47,10 @@ jobs:
         run: |
           cd edk2
           call edksetup.bat Rebuild
-          build -t VS2015 -b DEBUG -a X64 -p AppPkg/AppPkg.dsc
+          build -t VS2019 -b DEBUG -a X64 -p AppPkg/AppPkg.dsc
 
       - name: Upload doom.efi
         uses: actions/upload-artifact@v4
         with:
           name: doom-efi
-          path: edk2/Build/AppPkg/DEBUG_VS2015/X64/doom.efi
+          path: edk2/Build/AppPkg/DEBUG_VS2019/X64/doom.efi
