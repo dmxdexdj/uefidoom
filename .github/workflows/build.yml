@@ -1,0 +1,48 @@
+name: Build uefidoom
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout edk2
+        uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          ref: edk2-stable202302
+          submodules: recursive
+          path: edk2
+
+      - name: Checkout edk2-libc
+        uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2-libc
+          path: edk2-libc
+
+      - name: Checkout uefidoom
+        uses: actions/checkout@v4
+        with:
+          path: edk2/AppPkg/Applications/uefidoom
+
+      - name: Overlay edk2-libc + patch AppPkg.dsc
+        shell: pwsh
+        run: |
+          Copy-Item edk2-libc\* edk2\ -Recurse -Force
+          $dsc = "edk2/AppPkg/AppPkg.dsc"
+          (Get-Content $dsc) `
+            -replace '(\[LibraryClasses\])', "`$1`n  SerialPortLib|PcAtChipsetPkg/Library/SerialIoLib/SerialIoLib.inf" `
+            -replace '(\[Components\])', "`$1`n  AppPkg/Applications/uefidoom/doom.inf" |
+            Set-Content $dsc
+
+      - name: Build doom.efi
+        shell: cmd
+        run: |
+          cd edk2
+          call edksetup.bat Rebuild
+          build -t VS2015 -b DEBUG -a X64 -p AppPkg/AppPkg.dsc
+
+      - name: Upload doom.efi
+        uses: actions/upload-artifact@v4
+        with:
+          name: doom-efi
+          path: edk2/Build/AppPkg/DEBUG_VS2015/X64/doom.efi
